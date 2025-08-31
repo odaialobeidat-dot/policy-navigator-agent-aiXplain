@@ -1,0 +1,36 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+
+# Virtual environments
+.env
+.venv/
+venv/
+
+# IDEs
+.vscode/
+.idea/
+
+# Caches
+.cache/
+*.sqlite3
+
+# System files
+.DS_Store
+Thumbs.db
+
+# Temp uploads and runtime
+temp_uploads/
+*.log
+
+# Ignore local data caches used by the project
+.cache/
+
+# Ignore pipenv / poetry virtualenvs
+.env
+
+# Ignore build artifacts
+dist/
+build/

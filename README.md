@@ -14,7 +14,7 @@ python -m venv .venv; .\.venv\Scripts\Activate.ps1; pip install -r requirements.
 
 3. Run the bot:
 
-```powershell
+````powershell
 # Policy Navigator Agent
 
 **An AI-Powered Telegram Assistant for Policy Documents and Executive Orders**
@@ -26,48 +26,34 @@ Policy Navigator Agent is a Telegram-based assistant that indexes policy documen
 
 Key features
 
-* Document ingestion and processing (PDF, DOCX, TXT, HTML)
-* Chunking and vectorization using aiXplain embeddings
-* Session-aware conversational queries via aiXplain agents
-* Telegram bot interface for upload, search, and Q&A
-* Configurable via environment variables and `.env`
+# Policy Navigator Agent
 
-Table of contents
+An AI-powered Telegram assistant for policy documents, executive orders, and government guidance. This repository implements a document ingestion and retrieval pipeline backed by aiXplain for embeddings and agent-based responses.
 
-* [Architecture](#architecture)
-* [Prerequisites](#prerequisites)
-* [Installation](#installation)
-* [Configuration](#configuration)
-* [Usage](#usage)
-* [API / Endpoints](#api--endpoints)
-* [Project structure](#project-structure)
-* [Development & testing](#development--testing)
-* [Troubleshooting](#troubleshooting)
-* [Contributing](#contributing)
-* [License](#license)
+![Python 3.8+](https://img.shields.io/badge/python-3.8+-blue.svg) ![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)
 
-Architecture
+What this agent does
 
-Backend
+- Accepts document uploads (PDF, DOCX, TXT, HTML) via Telegram or local files.
+- Extracts text, chunks content with overlap, computes checksums, and avoids duplicate indexing.
+- Creates or reuses an aiXplain index and upserts chunk records (embeddings + metadata).
+- Runs an aiXplain Agent for session-aware conversational Q&A and returns answers with source citations.
 
-* `main.py` — Entrypoint: validates environment, initializes the Telegram `Application`, sets up handlers and starts polling.
-* `document/indexer.py` — Manages index creation and document upsert (uses aiXplain IndexFactory).
-* `document/processor.py` — Extracts text from uploaded files and prepares metadata.
-* `bot/handlers.py`, `bot/commands.py`, `bot/utils.py` — Telegram handlers, command implementations and helpers.
+Why use it
 
-AI Integration
-
-* Uses the `aixplain` Python SDK for index, agent, and model interaction. API key is read from environment.
+- Quick way to provide searchable, source-backed answers over a corpus of policy documents.
+- Lightweight Telegram interface for non-technical users.
 
 Prerequisites
 
-* Python 3.8+
-* Windows / macOS / Linux
-* AiXplain account and API key
+- Python 3.8+
+- Telegram bot token (create with BotFather)
+- aiXplain API key (sign up at https://aixplain.com)
+- Recommended: 4GB RAM, internet access
 
-Installation
+Quick setup
 
-1. Create a virtual environment and install dependencies:
+1. Create a Python virtual environment and install dependencies:
 
 ```powershell
 python -m venv .venv
@@ -75,38 +61,77 @@ python -m venv .venv
 pip install -r requirements.txt
 ```
 
-2. Create a local `.env` file from the example and fill in credentials:
+2. Configure environment variables locally (never commit `.env`):
 
 ```powershell
 copy .env.example .env
-# Edit .env and add your AIxPLAIN_API_KEY and TELEGRAM_BOT_TOKEN
+# Edit .env and set AIxPLAIN_API_KEY and TELEGRAM_BOT_TOKEN (and optional IDs)
 ```
 
-Configuration
-
-Required environment variables (see `.env.example`):
-
-* `AIxPLAIN_API_KEY` — Your aiXplain API key
-* `TELEGRAM_BOT_TOKEN` — Telegram bot token
-* `DEFAULT_INDEX_ID` — Optional pre-existing index id
-* `DEFAULT_AGENT_ID` — Optional agent id
-
-Usage
-
-Start the bot locally:
+3. Run the bot:
 
 ```powershell
 python main.py
 ```
 
-Open Telegram and message your bot. Available commands include `/start`, `/help`, `/add`, `/search`, `/status`, `/session`.
+Configuration reference
 
-API & Endpoints
+- `config/secrets.py` — loads env vars via `python-dotenv`.
+- `config/settings.py` — application settings: chunk sizes, telegram limits, etc.
 
-This repository is centered on a Telegram bot and not a standalone HTTP API. The following components are available for programmatic use:
+Important env vars (from `.env.example`):
 
-* `document/indexer.py` → functions to manage index and upsert records
-* `document/processor.py` → file parsing helpers
+- `AIxPLAIN_API_KEY` (required)
+- `TELEGRAM_BOT_TOKEN` (required)
+- `DEFAULT_INDEX_ID` (optional)
+- `DEFAULT_AGENT_ID` (optional)
+
+Dataset & source links
+
+- Sample included: `data/default/Executive-Order-13849-.pdf` (used for demonstration).
+- Recommended official sources to integrate:
+	- Federal Register API: https://www.federalregister.gov/ (document metadata and feeds)
+	- White House Presidential Actions: https://www.whitehouse.gov/briefing-room/presidential-actions/
+	- govinfo (U.S. Government Publishing Office): https://www.govinfo.gov/
+
+Tool integrations
+
+- aiXplain Python SDK (`aixplain`) — index, agent, and model interactions. Ensure `AIxPLAIN_API_KEY` set.
+- python-telegram-bot — Telegram framework used for handlers and message routing.
+- Document parsers: `PyPDF2`, `pdfplumber`, `python-docx`, and `beautifulsoup4` for HTML.
+
+Step-by-step: connect aiXplain
+
+1. Install requirements: `pip install -r requirements.txt`.
+2. Set `AIxPLAIN_API_KEY` in `.env`.
+3. `document/indexer.py` uses `IndexFactory` to list/get/create indexes.
+4. To use an existing agent, place its ID in `DEFAULT_AGENT_ID` in `.env`.
+
+Example inputs & outputs
+
+User message (Telegram):
+
+```
+Is Executive Order 13849 still in effect?
+```
+
+Typical internal call (simplified):
+
+```
+agent.run(query="Is Executive Order 13849 still in effect?", session_id=None)
+```
+
+Bot reply (example):
+
+```
+Executive Order 13849 remains in effect. Source: Executive-Order-13849-.pdf (page 2).
+
+Citation: Executive-Order-13849-.pdf — chunk 3/8 — checksum: 1a2b3c4d
+```
+
+Notes
+
+- Agent responses may be plain text or structured JSON depending on the configured agent. The bot extracts `output` when available.
 
 Project structure
 
@@ -115,8 +140,8 @@ Policy Navigator Agent/
 ├── main.py
 ├── requirements.txt
 ├── config/
-│   ├── secrets.py        # env-based secrets loader
-│   └── settings.py       # app configuration
+│   ├── secrets.py
+│   └── settings.py
 ├── bot/
 │   ├── handlers.py
 │   ├── commands.py
@@ -125,25 +150,57 @@ Policy Navigator Agent/
 │   ├── indexer.py
 │   ├── processor.py
 │   └── default_data.py
-├── aixplain/             # local agent integrations
-└── data/
-	└── default/          # example documents
+├── aixplain/
+│   └── executive_order_retrieval_agent/
+├── data/
+│   └── default/
+└── temp_uploads/
 ```
 
 Development & testing
 
-* Use a virtualenv and install `requirements.txt`.
-* Keep your `.env` local and never commit it.
-* Use `python -m py_compile` to surface syntax errors quickly.
+- Use a virtualenv and install `requirements.txt`.
+- Quick syntax check: `python -m py_compile` on project files.
+- Suggested tests to add: unit tests for `document/processor.py` and `document/indexer.py` using `pytest`.
 
 Troubleshooting
 
-* "AIxPLAIN_API_KEY is not set": ensure `.env` is configured and `AIxPLAIN_API_KEY` is present in the environment.
-* Telegram token errors: verify the token at `https://t.me/BotFather` and make sure the bot is enabled.
+- "AIxPLAIN_API_KEY is not set": ensure `.env` contains the key or export the env var.
+- "Error creating index": check API key permissions and network connectivity.
+- "Bot not responding": verify `TELEGRAM_BOT_TOKEN`, bot is enabled, and polling is running.
 
-Contributing
+Future improvements
 
-Contributions are welcome. Open an issue to discuss changes, then submit a PR. Keep secrets out of PRs.
+Short-term enhancements
+
+- Add a summarization agent to auto-generate document summaries on upload.
+- Provide a lightweight web UI (React) for browsing documents and chatting.
+- Implement OCR (Tesseract) for scanned PDFs.
+
+Medium-term enhancements
+
+- Add analytics agents for trend detection and topic extraction across documents.
+- Integrate Federal Register live ingestion and other public feeds.
+- Add Redis-backed caching and a memory layer for longer conversational context.
+
+Long-term enhancements
+
+- Multi-tenant deployment, role-based access control, SSO/enterprise auth.
+- Allow model selection, fine-tuning, and custom prompt templates.
+- Slack/Teams native integrations and mobile clients.
+
+Guide: create a GitHub repository and push
+
+1. Create a new repository on GitHub.
+2. Locally:
+
+```powershell
+git remote add origin <GIT_REMOTE_URL>
+git branch -M main
+git push -u origin main
+```
+
+If you want me to push, provide the remote URL and preferred auth method (PAT or SSH) and I will push for you.
 
 License
 
@@ -151,7 +208,7 @@ MIT — see `LICENSE`.
 
 Contact & support
 
-Open an issue on GitHub for bugs and feature requests.
+Open an issue on GitHub for bugs, feature requests, or support.
 
 ---
 

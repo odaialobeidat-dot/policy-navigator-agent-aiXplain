@@ -25,7 +25,12 @@ Thumbs.db
 temp_uploads/
 *.log
 
-# Ignore local data caches used by the project
+# Project specific
+config/secrets.py
+data/default/*.pdf
+.aixplain_cache/
+
+# Local data and caches
 .cache/
 
 # Ignore pipenv / poetry virtualenvs
